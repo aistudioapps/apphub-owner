@@ -1,0 +1,59 @@
+"use server";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { companies, installs } from "@/db/schema";
+import { COOKIE, makeSession, requireOwner, signIn } from "@/lib/owner-auth";
+
+const text = (f: FormData, k: string, max = 120) => String(f.get(k) ?? "").trim().slice(0, max);
+const uuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+export async function login(formData: FormData) {
+  const res = await signIn(text(formData, "email", 200), String(formData.get("password") ?? "").slice(0, 200), text(formData, "code", 12));
+  if (!res.ok) redirect(`/login?error=${encodeURIComponent(res.error)}`);
+  const proto = (await headers()).get("x-forwarded-proto");
+  const secure = proto ? proto === "https" : process.env.NODE_ENV === "production";
+  (await cookies()).set(COOKIE, makeSession(), { httpOnly: true, sameSite: "strict", secure, path: "/", maxAge: 12 * 60 * 60 });
+  redirect("/");
+}
+
+export async function logout() {
+  (await cookies()).delete(COOKIE);
+  redirect("/login");
+}
+
+/** Attach an install to a company (existing, or a new one by name), or detach it (no company). */
+export async function attachInstall(formData: FormData) {
+  await requireOwner();
+  const id = text(formData, "installId");
+  if (!uuid(id)) return;
+  const existing = text(formData, "companyId");
+  const fresh = text(formData, "newName", 80);
+  let companyId: string | null = null;
+  if (fresh) {
+    const [c] = await db.insert(companies).values({ name: fresh }).onConflictDoUpdate({ target: companies.name, set: { name: fresh } }).returning({ id: companies.id });
+    companyId = c.id;
+  } else if (uuid(existing)) companyId = existing;
+  await db.update(installs).set({ companyId, label: text(formData, "label", 40) || null }).where(eq(installs.id, id));
+  revalidatePath("/", "layout");
+}
+
+/** Switch one installation's reporting off (it then answers 410 and stops counting) or back on. */
+export async function setStopped(formData: FormData) {
+  await requireOwner();
+  const id = text(formData, "installId");
+  if (!uuid(id)) return;
+  await db.update(installs).set({ stopped: text(formData, "stopped") === "1" }).where(eq(installs.id, id));
+  revalidatePath("/", "layout");
+}
+
+export async function renameCompany(formData: FormData) {
+  await requireOwner();
+  const id = text(formData, "companyId");
+  const name = text(formData, "name", 80);
+  if (!uuid(id) || !name) return;
+  await db.update(companies).set({ name, note: text(formData, "note", 400) || null }).where(eq(companies.id, id)).catch(() => undefined);
+  revalidatePath("/", "layout");
+}
