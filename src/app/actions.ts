@@ -10,12 +10,24 @@ import { COOKIE, makeSession, requireOwner, signIn } from "@/lib/owner-auth";
 const text = (f: FormData, k: string, max = 120) => String(f.get(k) ?? "").trim().slice(0, max);
 const uuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
+/** A broken setting (a missing secret, a database that will not connect) must show as a message on the page, not as a button that does nothing. */
+const SETUP_PROBLEM = "The dashboard is not set up correctly (a setting or the database). Open Vercel > Logs for the exact reason.";
+
 export async function login(formData: FormData) {
-  const res = await signIn(text(formData, "email", 200), String(formData.get("password") ?? "").slice(0, 200), text(formData, "code", 12));
-  if (!res.ok) redirect(`/login?error=${encodeURIComponent(res.error)}`);
+  let session = "";
+  let error: string | null = null;
+  try {
+    const res = await signIn(text(formData, "email", 200), String(formData.get("password") ?? "").slice(0, 200), text(formData, "code", 12));
+    if (res.ok) session = makeSession();
+    else error = res.error;
+  } catch (e) {
+    console.error("[login]", e instanceof Error ? e.message : "failed");
+    error = SETUP_PROBLEM;
+  }
+  if (error) redirect(`/login?error=${encodeURIComponent(error)}`);
   const proto = (await headers()).get("x-forwarded-proto");
   const secure = proto ? proto === "https" : process.env.NODE_ENV === "production";
-  (await cookies()).set(COOKIE, makeSession(), { httpOnly: true, sameSite: "strict", secure, path: "/", maxAge: 12 * 60 * 60 });
+  (await cookies()).set(COOKIE, session, { httpOnly: true, sameSite: "strict", secure, path: "/", maxAge: 12 * 60 * 60 });
   redirect("/");
 }
 
