@@ -87,8 +87,13 @@ export async function requireOwner(): Promise<void> {
   if (!sessionValid((await cookies()).get(COOKIE)?.value)) redirect("/login");
 }
 
-const FAILS_PER_ADDRESS = 6;
-const FAILS_ALL = 30;
+/**
+ * Failed sign-ins allowed in 15 minutes from one address. The ALL limit is only a safety net against a flood: it must stay high, because
+ * once it is reached nobody (the owner included) can sign in, so a low one would let a stranger lock the owner out. Guessing is already
+ * hopeless: it takes the password AND a one-time code.
+ */
+const FAILS_PER_ADDRESS = 8;
+const FAILS_ALL = 500;
 const WINDOW = 15 * 60;
 
 /** Checks the three things (email, password, code) in one go, always doing all the work and giving one answer, so nothing says which was wrong. */
@@ -114,6 +119,8 @@ export async function signIn(email: string, password: string, code: string): Pro
     }
   }
   if (emailOk && passOk && step !== null && fresh) return { ok: true };
+  // For the owner reading the hosting logs only (yes/no, never a value): which of the three was wrong, or which setting is missing.
+  console.warn(`[login] refused: settings email ${wantEmail ? "set" : "MISSING"}, password hash ${hash ? "set" : "MISSING"}, code secret ${totpSecret ? "set" : "MISSING"} | email ${emailOk ? "ok" : "WRONG"}, password ${passOk ? "ok" : "WRONG"}, code ${step === null ? "WRONG" : fresh ? "ok" : "ALREADY USED"}`);
   await Promise.all([recordHit("owner-login-fail", addr), recordHit("owner-login-fail", "all")]);
   return { ok: false, error: "Sign-in failed." };
 }
