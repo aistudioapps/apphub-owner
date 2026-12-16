@@ -1,4 +1,5 @@
 import { login } from "@/app/actions";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
@@ -9,7 +10,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <input name="password" type="password" placeholder="Password" autoComplete="current-password" required />
       <input name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="6-digit authenticator code" autoComplete="one-time-code" required />
       {error && <p className="err" role="alert">{error}</p>}
-      <button className="btn">Sign in</button>
+      <SubmitButton busy="Signing in…">Sign in</SubmitButton>
     </form>
   );
 }

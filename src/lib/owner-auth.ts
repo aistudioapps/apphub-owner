@@ -119,6 +119,11 @@ export async function signIn(email: string, password: string, code: string): Pro
     }
   }
   if (emailOk && passOk && step !== null && fresh) return { ok: true };
+  // Email and password right and the code right but already used (a second click, or the same code typed twice): not a guess, so it is not counted against the limits.
+  if (emailOk && passOk && step !== null && !fresh) {
+    console.warn("[login] the one-time code was already used");
+    return { ok: false, error: "That code was already used. Wait for the next one (up to 30 seconds) and try again, once." };
+  }
   // For the owner reading the hosting logs only (yes/no, never a value): which of the three was wrong, or which setting is missing.
   console.warn(`[login] refused: settings email ${wantEmail ? "set" : "MISSING"}, password hash ${hash ? "set" : "MISSING"}, code secret ${totpSecret ? "set" : "MISSING"} | email ${emailOk ? "ok" : "WRONG"}, password ${passOk ? "ok" : "WRONG"}, code ${step === null ? "WRONG" : fresh ? "ok" : "ALREADY USED"}`);
   await Promise.all([recordHit("owner-login-fail", addr), recordHit("owner-login-fail", "all")]);
