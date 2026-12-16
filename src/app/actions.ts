@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { companies, installs } from "@/db/schema";
+import { sendWeeklyDigest } from "@/lib/digest-send";
 import { COOKIE, makeSession, requireOwner, signIn } from "@/lib/owner-auth";
 
 const text = (f: FormData, k: string, max = 120) => String(f.get(k) ?? "").trim().slice(0, max);
@@ -59,6 +60,14 @@ export async function setStopped(formData: FormData) {
   if (!uuid(id)) return;
   await db.update(installs).set({ stopped: text(formData, "stopped") === "1" }).where(eq(installs.id, id));
   revalidatePath("/", "layout");
+}
+
+/** The "Email me this now" button: sends this week's digest to the owner at once, even if the weekly one already went out. */
+export async function sendDigestNow() {
+  await requireOwner();
+  let result = "failed";
+  try { result = (await sendWeeklyDigest({ force: true })).status; } catch (e) { console.error("[digest]", e instanceof Error ? e.message : "failed"); }
+  redirect(`/digest?r=${result}`);
 }
 
 export async function renameCompany(formData: FormData) {

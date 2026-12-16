@@ -25,6 +25,21 @@ Overview: companies, registered / daily / weekly / monthly active people, sticki
 
 Health: **quiet** = no report for 3 days; **dropping** = active people this week under half of last week; **unused** = reporting but nobody active in 7 days; **new** = under a week old.
 
+## Weekly email
+
+Every Monday at 03:30 UTC (09:00 IST) Vercel Cron calls `/api/cron/weekly-digest` (`vercel.json`), which emails the owner one message: the companies that need a look (**quiet**, **dropping**, **not in use**, **never reported**), each with a plain reason, then the week in numbers (active people against last week, companies active, sign-ins, calls and error rate), new companies, and installs still waiting for a label. It holds only what the dashboard shows: company names you typed and counts. The **Weekly email** page shows exactly what would go out and has an **Email me this now** button.
+
+Set it up once, in Vercel > Settings > Environment Variables (Production), then redeploy:
+
+| Setting | Value |
+|---|---|
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | A mail account that may send (the same names App Hub uses). Gmail / Google Workspace: `smtp.gmail.com`, `465`, the full address, an **App Password**, the same address |
+| `CRON_SECRET` | A long random value so only Vercel's scheduler can call the route. PowerShell: `$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); -join ($b \| ForEach-Object { $_.ToString("x2") })` |
+| `DIGEST_TO` (optional) | Where it goes; default `OWNER_EMAIL` |
+| `OWNER_URL` (optional) | The dashboard address for the email's button; default the project's Vercel production address |
+
+Without the mail settings nothing is sent (the cron answers 503 so it shows as a failure in Vercel's cron log). Try it by hand: `curl.exe -H "Authorization: Bearer <CRON_SECRET>" "https://<this site>/api/cron/weekly-digest?dry=1"` builds it and sends nothing; `?force=1` sends even if one went out in the last 5 days. A second scheduled call within 5 days sends nothing, so a retry never doubles the email.
+
 ## Test
 
-`OWNER_TEST_CONFIRM=yes DATABASE_URL=<scratch db on this machine> npm test` (with the five secrets set and the dashboard running on `OWNER_TEST_URL`, default `http://127.0.0.1:3100`). It empties the installs tables first.
+`OWNER_TEST_CONFIRM=yes DATABASE_URL=<scratch db on this machine> npm test` (with the five secrets set, plus `CRON_SECRET`, and the dashboard running on `OWNER_TEST_URL`, default `http://127.0.0.1:3100`, started with the same `CRON_SECRET` and `SMTP_HOST=127.0.0.1 SMTP_PORT=<OWNER_TEST_SMTP_PORT, default 2525>`: the test runs a small mail server of its own on that port and checks the email that arrives). It empties the installs tables first.
