@@ -2,8 +2,15 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0f1218;--card:#171b24;--fg:#e8ebf2;--mut:#98a1b3;--line:#2a3040;--acc:#6ea0ff;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--c2:#a78bfa;--c3:#22d3ee}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,sans-serif}
 a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
-header.top{display:flex;gap:18px;align-items:center;padding:12px 22px;background:var(--card);border-bottom:1px solid var(--line)}
-header.top b{font-size:15px}header.top nav{display:flex;gap:14px;flex:1}header.top button{background:none;border:0;color:var(--mut);cursor:pointer;font:inherit}
+body{--sw:220px}body:has(aside.side.min){--sw:64px}body:has(aside.side){padding-left:var(--sw);transition:padding .15s}
+aside.side{position:fixed;inset:0 auto 0 0;width:var(--sw);display:flex;flex-direction:column;gap:4px;padding:12px 10px;background:var(--card);border-right:1px solid var(--line);overflow:hidden;transition:width .15s;z-index:10}
+aside.side .brand{display:flex;gap:10px;align-items:center;padding:4px 6px 14px;white-space:nowrap}aside.side .brand svg{flex:none}aside.side .brand span{display:grid;line-height:1.2}aside.side .brand small{color:var(--mut);font-size:11px}
+aside.side nav{display:grid;gap:2px;flex:1;align-content:start}
+aside.side a,aside.side button{display:flex;gap:12px;align-items:center;width:100%;padding:9px 11px;border:0;border-radius:8px;background:none;color:var(--mut);font:inherit;cursor:pointer;white-space:nowrap;text-align:left}
+aside.side svg{flex:none}aside.side a:hover,aside.side button:hover{background:color-mix(in srgb,var(--fg) 7%,transparent);text-decoration:none;color:var(--fg)}
+aside.side a[aria-current]{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);font-weight:600}
+aside.side.min .lbl{display:none}aside.side.min .brand{justify-content:center;padding-inline:0}aside.side.min a,aside.side.min button{justify-content:center;padding-inline:0}
+@media(max-width:700px){body{--sw:64px}aside.side .lbl{display:none}aside.side .tog{display:none}}
 main{max-width:1180px;margin:0 auto;padding:22px}
 h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:26px 0 10px}.mut{color:var(--mut)}.small{font-size:12px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
