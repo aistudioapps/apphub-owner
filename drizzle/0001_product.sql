@@ -1,1 +1,1 @@
-ALTER TABLE "installs" ADD COLUMN "product" text DEFAULT 'apphub' NOT NULL;
+ALTER TABLE "installs" ADD COLUMN IF NOT EXISTS "product" text DEFAULT 'apphub' NOT NULL;

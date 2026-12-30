@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { LineChart } from "@/components/Chart";
-import { Bar, DayChart, Ranking, Section } from "@/components/Chart";
+import { Bar, DayChart, LineChart, Ranking, Section } from "@/components/Chart";
 import { Nav } from "@/components/Nav";
 import { PrintButton } from "@/components/PrintButton";
 import { ago, dur, moduleName, num, outcomeName, pct, productName } from "@/lib/format";
+import { getOverview } from "@/lib/overview";
 import { requireOwner } from "@/lib/owner-auth";
 import { dateLabel, type Per, periodOf, rangeLabel, readQuery } from "@/lib/period";
-import { companyRows, HEALTH_TEXT, lastDay, moduleRows, outcomeRows, periodTotals, productRows, series, topPeople, totals } from "@/lib/stats";
+import { HEALTH_TEXT, lastDay } from "@/lib/stats";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +17,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const D = await lastDay();
   const { product, per, at } = readQuery(await searchParams, D);
   const P = periodOf(per, at, D);
-  const [companies, t, T, daily, modules, outcomes, byProduct, people, long] = await Promise.all([
-    companyRows(D, product), totals(product), periodTotals(P.from, P.to, product), series(P.to, P.days, undefined, product),
-    moduleRows(P.to, undefined, product, P.days), outcomeRows(D, undefined, product), productRows(P.from, P.to), topPeople(P.from, P.to, product, 100), series(D, 60, undefined, product),
-  ]);
+  const { companies, t, T, daily, long, modules, outcomes, byProduct, people } = await getOverview(product, per, at);
   const q = (o: { per?: string; at?: string }) => {
     const s = new URLSearchParams();
     if (product) s.set("p", product);
@@ -41,6 +38,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const label = (m: { module: string }) => moduleName(m.module);
   const days = daily.map((d) => d.day);
   const code = (c: string) => c.slice(0, 4).toUpperCase();
+  const empty = product && companies.length === 0;
+  const tile = (l: string, v: string | number, cls = "") => <div className={cls}><span>{l}</span><b className={typeof v === "string" && v.length > 9 ? "txt" : undefined}>{typeof v === "number" ? num(v) : v}</b></div>;
   return (
     <>
       <Nav />
@@ -49,9 +48,9 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <div className="pagehead">
           <div>
             <h1>Usage overview{product ? `: ${productName(product)}` : ""}</h1>
-            <p className="mut">Who uses what, how often and for how long, across every installation{product ? "" : " of every product"}. People are anonymous codes; no names are stored here.</p>
+            <p className="mut">Who uses what, how often and for how long. People are anonymous codes; no names are stored here.</p>
           </div>
-          <div className="actions"><a className="btn ghost" href={`/api/export?${new URLSearchParams({ ...(product ? { p: product } : {}), per, at })}`}>Excel (CSV)</a><PrintButton /></div>
+          <div className="actions"><a className="btn ghost" href={`/api/export?${new URLSearchParams({ ...(product ? { p: product } : {}), per, at })}`}>Download CSV</a><PrintButton /></div>
         </div>
         <div className="bar2">
           <nav className="tabs" aria-label="Period">{TABS.map(([k, l]) => <Link key={k} href={q({ per: k, at })} aria-current={k === per ? "page" : undefined}>{l}</Link>)}</nav>
@@ -62,44 +61,41 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           </div>
         </div>
 
-        <Section title="Please note" sub="Read this before using the numbers">
-          <ul className="notes">
-            {t.unlabelled > 0 && <li><b>{t.unlabelled} install{t.unlabelled === 1 ? "" : "s"} not yet labelled.</b> They are left out of every number below. <Link href="/installs">Label them</Link>.</li>}
-            {P.open && <li>This {per} is not over yet. The numbers are up to {dateLabel(P.to)}, the last complete day (UTC).</li>}
-            <li>Calls are the actions people took in a module. Time is only the time someone was actually working: an idle or hidden tab is not counted.</li>
-          </ul>
-        </Section>
+        {(t.unlabelled > 0 || P.open) && (
+          <div className="alerts" role="status">
+            {t.unlabelled > 0 && <p><b>{t.unlabelled} install{t.unlabelled === 1 ? "" : "s"} not yet labelled.</b> They are left out of every number. <Link href="/installs">Label them</Link></p>}
+            {P.open && <p>This {per} is not over yet. Numbers are up to {dateLabel(P.to)}, the last complete day.</p>}
+          </div>
+        )}
+        {empty && (
+          <div className="emptyst"><b>No {productName(product!)} installs are labelled yet.</b><p>Open <Link href="/installs">Installs</Link>, pick the install, set its product to {productName(product!)} and attach a company. Numbers appear after its next daily report.</p></div>
+        )}
 
-        <Section title="Summary" sub="The main numbers for this period">
+        <Section title="Summary" sub={`${rangeLabel(P)}${P.open ? ` (up to ${dateLabel(P.to)})` : ""}`}>
           <div className="tiles">
-            <div><span>People who were active</span><b>{num(T.people)}</b></div>
-            <div><span>Calls (actions taken)</span><b>{num(T.calls)}</b></div>
-            <div><span>Time spent in apps</span><b>{dur(T.minutes)}</b></div>
-            <div className="w2"><span>Most used module</span><b className="txt">{byCalls[0] && byCalls[0].calls30 > 0 ? `${label(byCalls[0])} (${num(byCalls[0].calls30)} calls)` : "–"}</b></div>
-            <div className="w2"><span>Least used module</span><b className="txt">{least.length ? `${least.slice(0, 2).map(label).join(", ")}${least.length > 2 ? ` and ${least.length - 2} more` : ""} (${num(least[0].calls30)} calls)` : "–"}</b></div>
-            <div><span>Companies active</span><b>{num(T.companies)}</b></div>
-            <div><span>Registered users</span><b>{num(sum((c) => c.registered))}</b></div>
-            <div><span>Error rate</span><b>{pct(T.errors, T.calls)}</b></div>
+            {tile("People who were active", T.people)}{tile("Calls (actions taken)", T.calls)}{tile("Time spent in apps", dur(T.minutes))}{tile("Error rate", pct(T.errors, T.calls))}
+            {tile("Most used module", byCalls[0] && byCalls[0].calls30 > 0 ? `${label(byCalls[0])} (${num(byCalls[0].calls30)} calls)` : "–", "w2")}
+            {tile("Least used module", least.length ? `${least.slice(0, 2).map(label).join(", ")}${least.length > 2 ? ` and ${least.length - 2} more` : ""} (${num(least[0].calls30)} calls)` : "–", "w2")}
           </div>
         </Section>
 
-        <Section title="Right now" sub={`Active people as of ${dateLabel(D)} (UTC), the last complete day, whatever period is chosen above`}>
-          <div className="kpis" style={{ margin: 0 }}>
-            {[["Companies", companies.length], ["Registered users", sum((c) => c.registered)], ["Active yesterday", sum((c) => c.dau)], ["Active this week", sum((c) => c.wau)], ["Active this month", sum((c) => c.mau)], ["Companies active this week", active7]].map(([l, v]) => (
-              <div key={l as string} className="card kpi"><b>{num(v as number)}</b><span>{l}</span></div>
-            ))}
+        <Section title="Right now" sub={`As of ${dateLabel(D)}, the last complete day. These do not change with the period.`}>
+          <div className="tiles c3">
+            {tile("Companies", companies.length)}{tile("Registered users", sum((c) => c.registered))}{tile("Companies active this week", active7)}
+            {tile("Active yesterday", sum((c) => c.dau))}{tile("Active this week", sum((c) => c.wau))}{tile("Active this month", sum((c) => c.mau))}
           </div>
+        </Section>
+
+        <Section title="Day by day" sub="Calls each day, then time spent each day">
+          <p className="cap">Calls (total {num(T.calls)})</p>
+          <DayChart days={days} values={daily.map((d) => d.calls)} fmt={num} label="Calls per day" />
+          <p className="cap">Time spent (total {dur(T.minutes)})</p>
+          <DayChart days={days} values={daily.map((d) => d.minutes)} fmt={dur} label="Active minutes per day" />
         </Section>
 
         <div className="two">
-          <Section title="Active people per day, last 60 days" sub="Active people and sign-ins">
-            <LineChart days={long.map((p) => p.day)} series={[{ name: "active people", color: "var(--acc)", values: long.map((p) => p.active) }, { name: "sign-ins", color: "var(--c2)", values: long.map((p) => p.logins) }]} />
-            <div className="legend"><span><i style={{ background: "var(--acc)" }} />active people</span><span><i style={{ background: "var(--c2)" }} />sign-ins</span></div>
-          </Section>
-          <Section title="From installed to actively used" sub="How far each install has got">
-            <div className="funnel">{funnel.map(([l, v]) => <div key={l}><span>{l}</span><Bar value={v} max={funnel[0][1]} /><b>{v}</b></div>)}</div>
-            <p className="mut small">Calls per day: {num(long.at(-1)?.calls ?? 0)} · errors: {num(long.at(-1)?.errors ?? 0)} · active minutes: {num(long.at(-1)?.minutes ?? 0)}</p>
-          </Section>
+          <Section title="Calls in each module" sub="Every action a person took, most first"><Ranking rows={byCalls.map((m) => ({ label: label(m), value: m.calls30, text: num(m.calls30) }))} empty="No module reported yet." /></Section>
+          <Section title="Time spent in each module" sub="Only time someone was actually working in it"><Ranking rows={byTime.map((m) => ({ label: label(m), value: m.minutes30, text: dur(m.minutes30) }))} empty="No module reported yet." /></Section>
         </div>
 
         {!product && (
@@ -112,20 +108,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           </Section>
         )}
 
-        <div className="two">
-          <Section title="How many calls each module had" sub="Every action a person took in the module, most first"><Ranking rows={byCalls.map((m) => ({ label: label(m), value: m.calls30, text: num(m.calls30) }))} empty="No module reported yet." /></Section>
-          <Section title="Time spent in each module" sub="Only the time someone was actually working in it"><Ranking rows={byTime.map((m) => ({ label: label(m), value: m.minutes30, text: dur(m.minutes30) }))} empty="No module reported yet." /></Section>
-        </div>
-
-        <Section title="Day by day" sub="Top: calls each day. Bottom: time spent each day.">
-          <p className="cap">Calls (total {num(T.calls)})</p>
-          <DayChart days={days} values={daily.map((d) => d.calls)} fmt={num} label="Calls per day" />
-          <p className="cap">Time spent (total {dur(T.minutes)})</p>
-          <DayChart days={days} values={daily.map((d) => d.minutes)} fmt={dur} label="Active minutes per day" />
-        </Section>
-
         <Section title="The 10 people who spent the most time" sub="Time spent in all modules together. Each person is an anonymous code.">
-          <Ranking rows={people.slice(0, 10).map((p) => ({ label: `Person ${code(p.code)}${p.company ? ` · ${p.company}` : ""}`, value: p.minutes, text: dur(p.minutes) }))} />
+          <Ranking limit={10} rows={people.slice(0, 10).map((p) => ({ label: `Person ${code(p.code)}${p.company ? ` · ${p.company}` : ""}`, value: p.minutes, text: dur(p.minutes) }))} />
         </Section>
 
         <Section title="Every module" sub="The most used module first">
@@ -153,15 +137,26 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           <p className="mut small pad">Stickiness = active yesterday ÷ active in 30 days. Quiet = no report for 3+ days; dropping = active people this week under half of last week.</p>
         </Section>
 
-          <Section title="Work getting done" sub="Last 30 days against the 30 before">
-            <div className="scroll"><table>
-              <thead><tr><th>What</th><th className="num">Last 30</th><th className="num">Before</th><th className="num">Change</th></tr></thead>
-              <tbody>{outcomes.length === 0 && <tr><td colSpan={4} className="mut">Nothing reported yet.</td></tr>}
-                {outcomes.map((o) => <tr key={o.metric}><td>{outcomeName(o.metric)}</td><td className="num">{num(o.last30)}</td><td className="num">{num(o.prev30)}</td><td className="num">{o.prev30 ? `${o.last30 >= o.prev30 ? "+" : ""}${Math.round(((o.last30 - o.prev30) / o.prev30) * 100)}%` : "–"}</td></tr>)}</tbody>
-            </table></div>
+        <div className="two">
+          <Section title="Active people per day, last 60 days" sub="Active people and sign-ins">
+            <LineChart days={long.map((p) => p.day)} series={[{ name: "active people", color: "var(--acc)", values: long.map((p) => p.active) }, { name: "sign-ins", color: "var(--c2)", values: long.map((p) => p.logins) }]} />
+            <div className="legend"><span><i style={{ background: "var(--acc)" }} />active people</span><span><i style={{ background: "var(--c2)" }} />sign-ins</span></div>
           </Section>
+          <Section title="From installed to actively used" sub="How far each install has got">
+            <div className="funnel">{funnel.map(([l, v]) => <div key={l}><span>{l}</span><Bar value={v} max={funnel[0][1]} /><b>{v}</b></div>)}</div>
+            <p className="mut small">Calls per day: {num(long.at(-1)?.calls ?? 0)} · errors: {num(long.at(-1)?.errors ?? 0)} · active minutes: {num(long.at(-1)?.minutes ?? 0)}</p>
+          </Section>
+        </div>
 
-        <Section title="Every person" sub={`The person who spent the most time first${people.length === 100 ? " (the first 100)" : ""}`}>
+        <Section title="Work getting done" sub="Last 30 days against the 30 before">
+          <div className="scroll"><table>
+            <thead><tr><th>What</th><th className="num">Last 30 days</th><th className="num">Before</th><th className="num">Change</th></tr></thead>
+            <tbody>{outcomes.length === 0 && <tr><td colSpan={4} className="mut">Nothing reported yet.</td></tr>}
+              {outcomes.map((o) => <tr key={o.metric}><td>{outcomeName(o.metric)}</td><td className="num">{num(o.last30)}</td><td className="num">{num(o.prev30)}</td><td className="num">{o.prev30 ? `${o.last30 >= o.prev30 ? "+" : ""}${Math.round(((o.last30 - o.prev30) / o.prev30) * 100)}%` : "–"}</td></tr>)}</tbody>
+          </table></div>
+        </Section>
+
+        <Section fold title="Every person" sub={`${people.length} ${people.length === 1 ? "person" : "people"}, the one who spent the most time first${people.length === 100 ? " (the first 100)" : ""}. Click to open.`}>
           <div className="scroll tall"><table>
             <thead><tr><th>Person</th><th>Company</th><th className="num">Calls</th><th className="num">Time spent</th><th>Most used module</th><th>Last active</th></tr></thead>
             <tbody>{people.length === 0 && <tr><td colSpan={6} className="mut">Nobody was active in this period.</td></tr>}
@@ -169,7 +164,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           </table></div>
         </Section>
 
-        <Section title="How these numbers are counted">
+        <Section fold title="How these numbers are counted" sub="Click to open">
           <ul className="notes">
             <li>People: a person is an anonymous code that only means something inside its own installation. The same human in two installations counts twice.</li>
             <li>Calls: each action a person took in a module. Time spent: the clock stops after 5 minutes without activity, or when the tab is hidden or closed.</li>

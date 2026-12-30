@@ -39,24 +39,27 @@ export function Bar({ value, max, color }: { value: number; max: number; color?:
   return <div className="bar"><i style={{ width: `${max ? Math.min(100, (value / max) * 100) : 0}%`, background: color }} /></div>;
 }
 
-/** A titled teal banner with a white body, the building block of the report-style pages. */
-export function Section({ title, sub, children, className }: { title: string; sub?: string; children: React.ReactNode; className?: string }) {
-  return (
-    <section className={`sec${className ? ` ${className}` : ""}`}>
-      <header><h2>{title}</h2>{sub && <p>{sub}</p>}</header>
-      <div className="body">{children}</div>
-    </section>
-  );
+/** A titled teal banner with a white body, the building block of the report-style pages. `fold` makes it collapsible (closed until opened). */
+export function Section({ title, sub, children, className, fold, id }: { title: string; sub?: string; children: React.ReactNode; className?: string; fold?: boolean; id?: string }) {
+  const cls = `sec${className ? ` ${className}` : ""}`;
+  const head = <><h2>{title}</h2>{sub && <p>{sub}</p>}</>;
+  return fold
+    ? <details className={`${cls} fold`} id={id}><summary>{head}</summary><div className="body">{children}</div></details>
+    : <section className={cls} id={id}><header>{head}</header><div className="body">{children}</div></section>;
 }
 
-/** Horizontal bars: a label, a bar sized against the largest value, and the value in bold. */
-export function Ranking({ rows, empty = "Nothing in this period." }: { rows: { label: string; value: number; text: string }[]; empty?: string }) {
+/** Horizontal bars: a label, a bar sized against the largest value, and the value in bold. Long lists show `limit` rows and fold the rest. */
+export function Ranking({ rows, empty = "Nothing in this period.", limit = 12 }: { rows: { label: string; value: number; text: string }[]; empty?: string; limit?: number }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   if (!rows.length) return <p className="mut">{empty}</p>;
+  const line = (r: (typeof rows)[number], i: number) => (
+    <div key={`${r.label}${i}`}><span title={r.label}>{r.label}</span><i style={{ width: `${Math.max(r.value > 0 ? 0.6 : 0, (r.value / max) * 100)}%` }} /><b>{r.text}</b></div>
+  );
   return (
-    <div className="rank">{rows.map((r, i) => (
-      <div key={`${r.label}${i}`}><span title={r.label}>{r.label}</span><i style={{ width: `${Math.max(r.value > 0 ? 0.6 : 0, (r.value / max) * 100)}%` }} /><b>{r.text}</b></div>
-    ))}</div>
+    <div className="rank">
+      {rows.slice(0, limit).map(line)}
+      {rows.length > limit && <details><summary>Show {rows.length - limit} more</summary><div className="rank">{rows.slice(limit).map((r, i) => line(r, i + limit))}</div></details>}
+    </div>
   );
 }
 

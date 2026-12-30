@@ -14,8 +14,7 @@ const scope = (companyId?: string, product?: string) =>
  * after it has ended. Everything "daily" below is as of this day.
  */
 export async function lastDay(): Promise<string> {
-  const [r] = await rows(sql`select to_char((now() at time zone 'utc')::date - 1, 'YYYY-MM-DD') as d`);
-  return String(r.d);
+  return new Date(Date.now() - 86_400_000).toISOString().slice(0, 10); // yesterday, UTC: no database trip needed
 }
 
 export type Health = "healthy" | "new" | "quiet" | "unused" | "dropping" | "waiting";

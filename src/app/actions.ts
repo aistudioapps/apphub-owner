@@ -1,7 +1,7 @@
 "use server";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { companies, installs } from "@/db/schema";
@@ -52,6 +52,7 @@ export async function attachInstall(formData: FormData) {
   const product = text(formData, "product") === "erp" ? "erp" : "apphub";
   await db.update(installs).set({ companyId, product, label: text(formData, "label", 40) || null }).where(eq(installs.id, id));
   revalidatePath("/", "layout");
+  updateTag("owner");
 }
 
 /** Switch one installation's reporting off (it then answers 410 and stops counting) or back on. */
@@ -61,6 +62,7 @@ export async function setStopped(formData: FormData) {
   if (!uuid(id)) return;
   await db.update(installs).set({ stopped: text(formData, "stopped") === "1" }).where(eq(installs.id, id));
   revalidatePath("/", "layout");
+  updateTag("owner");
 }
 
 /** The "Email me this now" button: sends this week's digest to the owner at once, even if the weekly one already went out. */
@@ -78,4 +80,5 @@ export async function renameCompany(formData: FormData) {
   if (!uuid(id) || !name) return;
   await db.update(companies).set({ name, note: text(formData, "note", 400) || null }).where(eq(companies.id, id)).catch(() => undefined);
   revalidatePath("/", "layout");
+  updateTag("owner");
 }
