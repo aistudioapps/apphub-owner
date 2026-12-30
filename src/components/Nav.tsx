@@ -20,6 +20,9 @@ export function Nav() {
   const link = (p: string) => { const n = new URLSearchParams(q); if (p) n.set("p", p); else n.delete("p"); return `/?${n}`; };
   const [min, setMin] = useState(false);
   useEffect(() => setMin(localStorage.getItem("nav-min") === "1"), []);
+  const [dark, setDark] = useState(false);
+  useEffect(() => setDark(document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches), []);
+  const flip = () => { const t = dark ? "light" : "dark"; document.documentElement.dataset.theme = t; localStorage.setItem("theme", t); setDark(!dark); };
   const toggle = () => setMin((m) => (localStorage.setItem("nav-min", m ? "0" : "1"), !m));
   return (
     <aside className={`side${min ? " min" : ""}`}>
@@ -39,6 +42,9 @@ export function Nav() {
           </Link>
         ))}
       </nav>
+      <button className="theme" onClick={flip} title={dark ? "Switch to light mode" : "Switch to dark mode"} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}>
+        {dark ? I("M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6L4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 7a5 5 0 100 10 5 5 0 000-10z") : I("M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z")}<span className="lbl">{dark ? "Light mode" : "Dark mode"}</span>
+      </button>
       <form action={logout}><button title="Sign out">{I("M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10")}<span className="lbl">Sign out</span></button></form>
       <button className="tog" onClick={toggle} aria-expanded={!min} title={min ? "Expand menu" : "Collapse menu"}>{I(min ? "M9 6l6 6-6 6" : "M15 6l-6 6 6 6")}<span className="lbl">Collapse</span></button>
     </aside>
