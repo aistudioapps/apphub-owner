@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     const parsed = registerSchema.safeParse(JSON.parse(raw || "null"));
     if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
     const id = randomUUID();
-    await db.insert(installs).values({ id, appVersion: parsed.data.appVersion });
+    await db.insert(installs).values({ id, appVersion: parsed.data.appVersion, product: parsed.data.product ?? "apphub" });
     return NextResponse.json({ installId: id, secret: installSecret(id) });
   } catch (e) {
     console.error("[register]", e instanceof Error ? e.message : "failed");

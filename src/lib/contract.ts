@@ -14,7 +14,8 @@ export const METRIC_SHAPE = /^[a-z][a-z_]{0,30}\.[a-z][a-z_]{0,30}$/;
 /** [calls, errors, slow calls, active minutes] */
 const stat = z.tuple([nat, nat, nat, nat]);
 
-export const registerSchema = z.strictObject({ v: z.literal(REPORT_VERSION), appVersion: z.string().max(64) });
+/** `product` is optional: App Hub (which never sent it) is the default; the ERP says "erp" so it files itself under the right product. */
+export const registerSchema = z.strictObject({ v: z.literal(REPORT_VERSION), appVersion: z.string().max(64), product: z.enum(["apphub", "erp"]).optional() });
 
 export const reportSchema = z.strictObject({
   v: z.literal(REPORT_VERSION),
