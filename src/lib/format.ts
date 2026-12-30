@@ -20,3 +20,7 @@ export const OUTCOME_NAMES: Record<string, string> = {
   "dispatch.scans": "Dispatch scans",
 };
 export const outcomeName = (k: string) => OUTCOME_NAMES[k] ?? k;
+/** Active minutes as "1h 56m" / "5m" */
+export const dur = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min}m`);
+export const PRODUCT_NAMES: Record<string, string> = { apphub: "App Hub", erp: "ERP" };
+export const productName = (k: string) => PRODUCT_NAMES[k] ?? k;

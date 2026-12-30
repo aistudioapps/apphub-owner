@@ -38,3 +38,48 @@ export function LineChart({ days, series, area = true }: { days: string[]; serie
 export function Bar({ value, max, color }: { value: number; max: number; color?: string }) {
   return <div className="bar"><i style={{ width: `${max ? Math.min(100, (value / max) * 100) : 0}%`, background: color }} /></div>;
 }
+
+/** A titled teal banner with a white body, the building block of the report-style pages. */
+export function Section({ title, sub, children, className }: { title: string; sub?: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`sec${className ? ` ${className}` : ""}`}>
+      <header><h2>{title}</h2>{sub && <p>{sub}</p>}</header>
+      <div className="body">{children}</div>
+    </section>
+  );
+}
+
+/** Horizontal bars: a label, a bar sized against the largest value, and the value in bold. */
+export function Ranking({ rows, empty = "Nothing in this period." }: { rows: { label: string; value: number; text: string }[]; empty?: string }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  if (!rows.length) return <p className="mut">{empty}</p>;
+  return (
+    <div className="rank">{rows.map((r, i) => (
+      <div key={`${r.label}${i}`}><span title={r.label}>{r.label}</span><i style={{ width: `${Math.max(r.value > 0 ? 0.6 : 0, (r.value / max) * 100)}%` }} /><b>{r.text}</b></div>
+    ))}</div>
+  );
+}
+
+/** One line over days with the value written at each point (only the ends and the peak when there are many days). */
+export function DayChart({ days, values, fmt, label }: { days: string[]; values: number[]; fmt: (v: number) => string; label: string }) {
+  const W = 900, H = 170, L = 30, R = 30, T = 28, B = 26;
+  const max = Math.max(1, ...values), many = values.length > 14, peak = values.indexOf(Math.max(...values));
+  const x = (i: number) => L + (values.length <= 1 ? (W - L - R) / 2 : (i / (values.length - 1)) * (W - L - R));
+  const y = (v: number) => T + (1 - v / max) * (H - T - B);
+  const ticks = values.length <= 7 ? values.map((_, i) => i) : [0, 1, 2, 3, 4, 5, 6].map((k) => Math.round((k / 6) * (values.length - 1)));
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const tick = (d: string) => `${d.slice(8)} ${MON[Number(d.slice(5, 7)) - 1]}${days.length > 60 ? ` ${d.slice(2, 4)}` : ""}`;
+  return (
+    <svg className="chart day" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+      <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="currentColor" strokeOpacity={0.15} />
+      {ticks.map((i) => <text key={i} x={x(i)} y={H - 6} textAnchor="middle">{tick(days[i])}</text>)}
+      <polyline fill="none" stroke="var(--tl)" strokeWidth={2.5} strokeLinejoin="round" points={values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} />
+      {values.map((v, i) => (
+        <g key={i}>
+          <circle cx={x(i)} cy={y(v)} r={many ? 2 : 4} fill="var(--tl)"><title>{`${days[i]}: ${fmt(v)}`}</title></circle>
+          {(!many || i === 0 || i === values.length - 1 || i === peak) && <text className="val" x={x(i)} y={y(v) - 9} textAnchor="middle">{fmt(v)}</text>}
+        </g>
+      ))}
+    </svg>
+  );
+}

@@ -22,6 +22,8 @@ export const installs = pgTable(
     companyId: uuid("company_id").references(() => companies.id, { onDelete: "set null" }),
     /** What the owner calls this copy when a company has more than one (Live, Test). */
     label: text("label"),
+    /** Which product this installation is a copy of ("apphub" or "erp"). Set by the owner on the Installs page. */
+    product: text("product").notNull().default("apphub"),
     appVersion: text("app_version"),
     modules: text("modules").array().notNull().default(sql`'{}'::text[]`),
     firstSeen: timestamp("first_seen", { withTimezone: true }).notNull().defaultNow(),

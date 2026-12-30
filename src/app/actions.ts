@@ -49,7 +49,8 @@ export async function attachInstall(formData: FormData) {
     const [c] = await db.insert(companies).values({ name: fresh }).onConflictDoUpdate({ target: companies.name, set: { name: fresh } }).returning({ id: companies.id });
     companyId = c.id;
   } else if (uuid(existing)) companyId = existing;
-  await db.update(installs).set({ companyId, label: text(formData, "label", 40) || null }).where(eq(installs.id, id));
+  const product = text(formData, "product") === "erp" ? "erp" : "apphub";
+  await db.update(installs).set({ companyId, product, label: text(formData, "label", 40) || null }).where(eq(installs.id, id));
   revalidatePath("/", "layout");
 }
 

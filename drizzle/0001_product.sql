@@ -1,0 +1,1 @@
+ALTER TABLE "installs" ADD COLUMN "product" text DEFAULT 'apphub' NOT NULL;

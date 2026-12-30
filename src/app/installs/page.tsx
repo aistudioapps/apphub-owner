@@ -26,6 +26,7 @@ export default async function Installs() {
               <td>
                 <form action={attachInstall} className="inline"><input type="hidden" name="installId" value={i.id} />
                   <select name="companyId" defaultValue={i.companyId ?? ""}><option value="">(none)</option>{cos.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                  <select name="product" defaultValue={i.product}><option value="apphub">App Hub</option><option value="erp">ERP</option></select>
                   <input name="newName" placeholder="or new company" maxLength={80} /><input name="label" defaultValue={i.label ?? ""} placeholder="Live / Test" maxLength={40} style={{ width: 90 }} />
                   <button className="btn ghost">Save</button></form>
               </td>
