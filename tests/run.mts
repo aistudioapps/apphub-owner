@@ -170,7 +170,7 @@ const NOW = Date.now();
 const d1 = dg.buildDigest({ D, companies: rowsC, unlabelled: tot.unlabelled, stopped: tot.stopped, url: "https://owner.example.test", now: NOW });
 check("digest: the companies that need a look, worst first, each with a plain reason (Beta is fine and not listed)",
   d1.attention.map((a) => `${a.name}:${a.kind}`).join() === "Gamma Inc:quiet,Acme Ltd:dropping" && d1.attention[0].reason === "No report for 10 days." && d1.attention[1].reason === "Active people fell from 10 to 4 this week.", d1.attention);
-check("digest: subject counts them and names the first two", d1.subject === "App Hub weekly: 2 need attention (Gamma Inc, Acme Ltd)", d1.subject);
+check("digest: subject counts them and names the first two", d1.subject === "Back Office weekly: 2 need attention (Gamma Inc, Acme Ltd)", d1.subject);
 check("digest: the week in numbers (9 active against 17 last week: -47%; 33 registered; 2 of 3 companies active)",
   d1.summary.wau === 9 && d1.summary.wauPrev === 17 && d1.summary.registered === 33 && d1.summary.activeCompanies === 2 && dg.change(9, 17) === "-47% on last week" && d1.text.includes("Active people this week: 9 (-47% on last week)") && d1.text.includes("Companies active this week: 2 of 3"), d1.summary);
 check("digest: both versions name the attention, the unlabelled install and the dashboard link; the text one says so in plain words",
@@ -178,8 +178,8 @@ check("digest: both versions name the attention, the unlabelled install and the 
 check("digest: a company name cannot inject markup into the email",
   (() => { const evil = dg.buildDigest({ D, companies: [{ ...get("Gamma Inc"), name: "Evil <script>alert(1)</script> & Co" }], unlabelled: 0, stopped: 0, now: NOW }); return evil.html.includes("Evil &lt;script&gt;alert(1)&lt;/script&gt; &amp; Co") && !evil.html.includes("<script>"); })());
 const calm = dg.buildDigest({ D, companies: [get("Beta Co")], unlabelled: 0, stopped: 0, now: NOW });
-check("digest: nothing wrong: all healthy, no list, no housekeeping, no link when there is no address", calm.subject === "App Hub weekly: all healthy" && calm.attention.length === 0 && calm.html.includes("Nothing needs attention") && !calm.html.includes("not labelled") && !calm.html.includes("Open the dashboard") && !calm.text.includes("Open the dashboard"));
-check("digest: no company labelled yet says so", dg.buildDigest({ D, companies: [], unlabelled: 2, stopped: 0, now: NOW }).subject === "App Hub weekly: no labelled companies yet");
+check("digest: nothing wrong: all healthy, no list, no housekeeping, no link when there is no address", calm.subject === "Back Office weekly: all healthy" && calm.attention.length === 0 && calm.html.includes("Nothing needs attention") && !calm.html.includes("not labelled") && !calm.html.includes("Open the dashboard") && !calm.text.includes("Open the dashboard"));
+check("digest: no company labelled yet says so", dg.buildDigest({ D, companies: [], unlabelled: 2, stopped: 0, now: NOW }).subject === "Back Office weekly: no labelled companies yet");
 const row = (over: Partial<(typeof rowsC)[number]>) => ({ ...get("Beta Co"), ...over });
 check("digest: a company that never reported is flagged only after 3 days; a new one is not",
   dg.attentionOf([row({ name: "Fresh", health: "waiting", lastSeen: null, firstSeen: new Date(NOW - 86_400_000) })], NOW).length === 0
@@ -187,7 +187,7 @@ check("digest: a company that never reported is flagged only after 3 days; a new
   && dg.attentionOf([row({ name: "Newish", health: "new" })], NOW).length === 0);
 const many = dg.buildDigest({ D, companies: ["A", "B", "C", "D"].map((n) => row({ name: n, health: "unused", wau: 0 })), unlabelled: 0, stopped: 0, now: NOW });
 const one = dg.buildDigest({ D, companies: [row({ name: "Solo", health: "unused", wau: 0 })], unlabelled: 0, stopped: 1, now: NOW });
-check("digest: with many the subject names two and counts the rest; with one the grammar follows", many.subject === "App Hub weekly: 4 need attention (A, B +2 more)" && one.subject === "App Hub weekly: 1 needs attention (Solo)" && one.html.includes("1 company needs attention") && one.text.includes("1 install has reporting switched off."), [many.subject, one.subject]);
+check("digest: with many the subject names two and counts the rest; with one the grammar follows", many.subject === "Back Office weekly: 4 need attention (A, B +2 more)" && one.subject === "Back Office weekly: 1 needs attention (Solo)" && one.html.includes("1 company needs attention") && one.text.includes("1 install has reporting switched off."), [many.subject, one.subject]);
 check("digest: the dashboard link only ever points at http(s)", (() => { const was = { u: process.env.OWNER_URL, v: process.env.VERCEL_PROJECT_PRODUCTION_URL }; process.env.OWNER_URL = "javascript:alert(1)"; delete process.env.VERCEL_PROJECT_PRODUCTION_URL; const bad = send.dashboardUrl(); process.env.OWNER_URL = "https://owner.example.test/x?y=1"; const good = send.dashboardUrl(); putEnv({ OWNER_URL: was.u, VERCEL_PROJECT_PRODUCTION_URL: was.v }); return bad === null && good === "https://owner.example.test"; })());
 
 // reaching a mail server

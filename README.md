@@ -1,6 +1,6 @@
-# App Hub: Owner dashboard
+# MCCIA Back Office (usage dashboard)
 
-The product owner's view of every App Hub installation: how many companies run it, how many people use it, how actively, which
+MCCIA's view of every App Hub and ERP installation: how many companies run it, how many people use it, how actively, which
 features, and whether it is healthy. It receives **one anonymous report a day** from each installation (counts and per-person codes;
 never names, emails or business data, see App Hub's `docs/USAGE-REPORTING.md`) and shows them. It is **its own project**, never part of a
 customer's deployment, and never reads a customer's database.

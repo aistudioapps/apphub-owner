@@ -58,9 +58,9 @@ export function buildDigest({ D, companies, unlabelled, stopped, url, now = Date
   const errRate = s.calls7 > 0 ? `${Math.round((s.errors7 / s.calls7) * 100)}% errors` : "no calls";
 
   const names = attention.slice(0, 2).map((a) => a.name).join(", ") + (attention.length > 2 ? ` +${attention.length - 2} more` : "");
-  const subject = companies.length === 0 ? "App Hub weekly: no labelled companies yet"
-    : attention.length === 0 ? "App Hub weekly: all healthy"
-    : `App Hub weekly: ${attention.length} ${plural(attention.length, "needs", "need")} attention (${names})`;
+  const subject = companies.length === 0 ? "Back Office weekly: no labelled companies yet"
+    : attention.length === 0 ? "Back Office weekly: all healthy"
+    : `Back Office weekly: ${attention.length} ${plural(attention.length, "needs", "need")} attention (${names})`;
 
   const facts: [string, string][] = [
     ["Companies", nf(s.companies)],
@@ -75,7 +75,7 @@ export function buildDigest({ D, companies, unlabelled, stopped, url, now = Date
   if (stopped > 0) housekeeping.push(`${stopped} ${plural(stopped, "install has", "installs have")} reporting switched off.`);
 
   // ---- plain text
-  const t: string[] = [`App Hub weekly: week ending ${dayLabel(D)} (UTC)`, ""];
+  const t: string[] = [`Back Office weekly: week ending ${dayLabel(D)} (UTC)`, ""];
   if (companies.length === 0) t.push("No company is labelled yet. Attach each install to a company on the Installs page.");
   else if (attention.length === 0) t.push("Nothing needs attention: every labelled company is reporting and in use.");
   else { t.push(`NEEDS ATTENTION (${attention.length})`); for (const a of attention) t.push(`- ${a.name} [${LABEL[a.kind]}]: ${a.reason}`); }
@@ -96,7 +96,7 @@ export function buildDigest({ D, companies, unlabelled, stopped, url, now = Date
   const html = `<!doctype html><html><body style="margin:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#1c2330;font-size:14px;line-height:1.45">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:10px"><tr><td style="padding:22px 24px">
-<div style="font-size:20px;font-weight:bold">App Hub weekly</div>
+<div style="font-size:20px;font-weight:bold">Back Office weekly</div>
 <div style="color:#667085;margin:2px 0 18px">Week ending ${esc(dayLabel(D))} (UTC)</div>
 ${banner}
 <div style="font-weight:bold;margin:0 0 4px">The week</div>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "App Hub: Owner", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "MCCIA Back Office", robots: { index: false, follow: false } };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
