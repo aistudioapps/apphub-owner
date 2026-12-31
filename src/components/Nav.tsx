@@ -27,8 +27,9 @@ export function Nav() {
   return (
     <aside className={`side${min ? " min" : ""}`}>
       <div className="brand">
-        <svg viewBox="0 0 32 32" width="28" height="28" aria-label="Back Office"><rect width="32" height="32" rx="8" fill="var(--acc)" /><g stroke="#fff" strokeWidth="1.8" fill="#fff"><path d="M16 16L16 7M16 16L24 20.5M16 16L8 20.5" fill="none" /><circle cx="16" cy="16" r="3" /><circle cx="16" cy="7" r="2" /><circle cx="24" cy="20.5" r="2" /><circle cx="8" cy="20.5" r="2" /></g></svg>
-        <span className="lbl"><b>Back Office</b><small>MCCIA</small></span>
+        {/* eslint-disable-next-line @next/next/no-img-element -- a 240px local logo */}
+        <img src="/mccia-logo.png" alt="MCCIA" width={38} height={38} />
+        <span className="lbl"><b>MCCIA Back Office</b><small>Usage dashboard</small></span>
       </div>
       {path === "/" && (
         <div className="prod lbl" role="group" aria-label="Product">
